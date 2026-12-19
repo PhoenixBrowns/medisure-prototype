@@ -223,10 +223,17 @@
     }
     function reviewStatusClass(result) { return result === 'clear' ? 'green' : result === 'review' ? 'amber' : result === 'hold' ? 'red' : 'amber'; }
     function reviewStatusLabel(result) { return result === 'clear' ? 'Clear' : result === 'review' ? 'Review' : result === 'hold' ? 'Hold' : 'Unverified'; }
+    function reviewRows(reviews) {
+      return reviews.slice(0, 6).map((r, i) => { const cls = reviewStatusClass(r.result); const label = reviewStatusLabel(r.result); const productNumber = Object.keys(records).indexOf(r.code) + 1; const logo = r.logo || (productNumber > 0 ? '#' + productNumber : '?'); return `<div class="shipment"><div class="product"><div class="product-logo">${logo}</div><div><strong>${r.name}</strong><span>${r.supplier} · ${r.batch}</span></div></div><div class="cell">${r.when || 'Recorded'}<span>${r.time || ''}</span></div><div class="cell">${r.quantity || 1} item${r.quantity === 1 ? '' : 's'}<span>Batch ${r.batch}</span></div><div><span class="status ${cls}"><i class="status-dot"></i>${label}</span></div></div>`; }).join('');
+    }
     function renderRecentReviews() {
       const list = document.getElementById('recentReviewsList');
       if (!list) return;
-      list.innerHTML = recentReviews.slice(0, 6).map((r, i) => { const cls = reviewStatusClass(r.result); const label = reviewStatusLabel(r.result); const productNumber = Object.keys(records).indexOf(r.code) + 1; const logo = r.logo || (productNumber > 0 ? '#' + productNumber : '?'); return `<div class="shipment"><div class="product"><div class="product-logo">${logo}</div><div><strong>${r.name}</strong><span>${r.supplier} · ${r.batch}</span></div></div><div class="cell">${r.when || 'Recorded'}<span>${r.time || ''}</span></div><div class="cell">${r.quantity || 1} item${r.quantity === 1 ? '' : 's'}<span>Batch ${r.batch}</span></div><div><span class="status ${cls}"><i class="status-dot"></i>${label}</span></div></div>`; }).join('');
+      list.innerHTML = reviewRows(recentReviews);
+    }
+    function renderIncomingReviews() {
+      const list = document.getElementById('incomingReviewsList');
+      if (list) list.innerHTML = reviewRows(recentReviews);
     }
     function recordReceivingReview(code, record) {
       const now = new Date();
@@ -234,6 +241,7 @@
       recentReviews = [entry, ...recentReviews.filter(item => item.code !== code)].slice(0, 12);
       try { localStorage.setItem(recentReviewsKey, JSON.stringify(recentReviews)); } catch (err) {}
       renderRecentReviews();
+      renderIncomingReviews();
     }
     function showView(view) {
       document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
@@ -252,7 +260,7 @@
       if (view === 'suppliers') return `<h2>Supplier evidence</h2><p class="subhead">Credential status and receiving history for suppliers used by this clinic.</p><div style="margin-top:18px">${['Sample Supplier A|Trusted|14 shipments · License verified','Sample Supplier B|Trusted|9 shipments · License verified','Sample Supplier C|Review|3 shipments · Invoice mismatch'].map((x,i)=>{const [n,s,m]=x.split('|');return `<div class="supplier-row" style="padding-left:0;padding-right:0"><div><div class="supplier-name"><span class="supplier-initial">${n.split(' ').map(a=>a[0]).join('').slice(-1)}</span>${n}</div><div class="supplier-meta">${m}</div></div><span class="status ${s==='Trusted'?'green':'amber'}">${s}</span></div>`}).join('')}</div>`;
       return `<h2>${view === 'audit' ? 'Audit log' : 'Workspace overview'}</h2><p class="subhead">Append-only activity records for receiving and risk decisions.</p><div style="margin-top:18px">${['09:42 · Sample Product #1 received · Barcode and batch record added','08:15 · Supplier evidence updated · Sample Supplier B','Yesterday · Recall alert created · Sample Product #3 · Batch SP-2403','Yesterday · Sample Product #3 placed on hold · Active recall match'].map(x=>`<div class="audit-row" style="padding-left:0;padding-right:0"><span class="audit-time">${x.split(' · ')[0]}</span><div class="audit-text"><b>${x.split(' · ')[1]}</b><br><span>${x.split(' · ')[2]}</span></div></div>`).join('')}</div>`;
     }
-    function shipmentTable() { return `<div class="panel" style="box-shadow:none;margin-top:18px"><div class="shipment-list">${Object.values(records).slice(0, 6).map((r, i) => { const logo = '#' + (i + 1); const cls = r.result === 'clear' ? 'green' : r.result === 'review' ? 'amber' : 'red'; return `<div class="shipment"><div class="product"><div class="product-logo">${logo}</div><div><strong>${r.name}</strong><span>${r.supplier} · ${r.batch}</span></div></div><div class="cell">${r.quantity} items<span>${r.when}</span></div><div class="cell">${r.result === 'clear' ? 'Clear' : r.result === 'review' ? 'Review' : 'Hold'}<span>${r.batch}</span></div><span class="status ${cls}">${r.result === 'clear' ? 'Clear' : r.result === 'review' ? 'Review' : 'Hold'}</span></div>`; }).join('')}</div></div>`; }
+    function shipmentTable() { return `<div class="panel" style="box-shadow:none;margin-top:18px"><div class="shipment-list" id="incomingReviewsList">${reviewRows(recentReviews)}</div></div>`; }
     function batchTable() { return `<div class="panel" style="box-shadow:none;margin-top:18px"><div class="shipment-list">${Object.values(records).map((r, i)=>`<div class="shipment"><div class="product"><div class="product-logo">#${i + 1}</div><div><strong>${r.name}</strong><span>${r.supplier} · ${r.batch}</span></div></div><div class="cell">${r.serial}<span>Serial number</span></div><div class="cell">${r.result.toUpperCase()}<span>Risk status</span></div><span class="status ${r.result==='clear'?'green':r.result==='review'?'amber':'red'}">${r.result}</span></div>`).join('')}</div></div>`; }
     let activeQrScanner = null;
     let scannerIsRunning = false;
