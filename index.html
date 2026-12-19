@@ -174,11 +174,7 @@
             <div class="stat"><div class="stat-top"><span class="stat-label">Supplier coverage</span><span class="stat-icon">♙</span></div><div class="stat-value">86%</div><div class="stat-foot">Evidence complete</div></div>
           </div>
           <div class="grid-main">
-            <div class="panel"><div class="panel-head"><h2>Incoming shipment reviews</h2><a data-view-link="shipments">View all</a></div><div class="shipment-list">
-              <div class="shipment"><div class="product"><div class="product-logo">#1</div><div><strong>Sample Product #1</strong><span>Sample Supplier A · SP-2401</span></div></div><div class="cell">Today<span>09:42</span></div><div class="cell">12 items<span>Batch SP-2401</span></div><div><span class="status amber"><i class="status-dot"></i>Review</span></div></div>
-              <div class="shipment"><div class="product"><div class="product-logo">#2</div><div><strong>Sample Product #2</strong><span>Sample Supplier B · SP-2402</span></div></div><div class="cell">Today<span>08:15</span></div><div class="cell">48 items<span>Batch SP-2402</span></div><div><span class="status green"><i class="status-dot"></i>Clear</span></div></div>
-              <div class="shipment"><div class="product"><div class="product-logo">#3</div><div><strong>Sample Product #3</strong><span>Sample Supplier C · SP-2403</span></div></div><div class="cell">Yesterday<span>16:30</span></div><div class="cell">20 items<span>Batch SP-2403</span></div><div><span class="status red"><i class="status-dot"></i>Hold</span></div></div>
-            </div></div>
+            <div class="panel"><div class="panel-head"><h2>Recent receiving reviews</h2><a data-view-link="shipments">View all</a></div><div class="shipment-list" id="recentReviewsList"></div></div>
             <div class="panel"><div class="panel-head"><h2>Latest risk summary</h2><a data-view-link="audit">Audit trail</a></div><div class="risk-card"><div class="risk-score"><div class="score-ring"><span>82</span></div><div><h3>Evidence looks strong</h3><p>Current receiving activity is mostly within your review rules.</p></div></div><div class="risk-row"><span>Supplier credentials</span><b class="check">✓ Complete</b></div><div class="risk-row"><span>Product & batch documents</span><b class="check">✓ Matched</b></div><div class="risk-row"><span>Recall screening</span><b class="warning">! 2 matches</b></div><div class="risk-row"><span>Traceability records</span><b class="check">✓ 96%</b></div><div class="recall"><h3>2 recall alerts require review</h3><p>Affected batches may overlap with inventory recorded at this clinic. Review before dispensing.</p><button data-view-link="recalls">Open recall alerts →</button></div></div></div>
           </div>
           <div class="bottom-grid">
@@ -215,6 +211,30 @@
     const overview = document.getElementById('overview-view');
     const functional = document.getElementById('functional-view');
     const functionalContent = document.getElementById('functional-content');
+    const recentReviewsKey = 'medisure-recent-reviews';
+    const defaultReviewCodes = ['8938501234567', '8938507654321', '8938509990001'];
+    let recentReviews = loadRecentReviews();
+    function loadRecentReviews() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(recentReviewsKey) || 'null');
+        if (Array.isArray(saved) && saved.length) return saved;
+      } catch (err) {}
+      return defaultReviewCodes.map(code => ({ ...records[code], code }));
+    }
+    function reviewStatusClass(result) { return result === 'clear' ? 'green' : result === 'review' ? 'amber' : result === 'hold' ? 'red' : 'amber'; }
+    function reviewStatusLabel(result) { return result === 'clear' ? 'Clear' : result === 'review' ? 'Review' : result === 'hold' ? 'Hold' : 'Unverified'; }
+    function renderRecentReviews() {
+      const list = document.getElementById('recentReviewsList');
+      if (!list) return;
+      list.innerHTML = recentReviews.slice(0, 6).map((r, i) => { const cls = reviewStatusClass(r.result); const label = reviewStatusLabel(r.result); const productNumber = Object.keys(records).indexOf(r.code) + 1; const logo = r.logo || (productNumber > 0 ? '#' + productNumber : '?'); return `<div class="shipment"><div class="product"><div class="product-logo">${logo}</div><div><strong>${r.name}</strong><span>${r.supplier} · ${r.batch}</span></div></div><div class="cell">${r.when || 'Recorded'}<span>${r.time || ''}</span></div><div class="cell">${r.quantity || 1} item${r.quantity === 1 ? '' : 's'}<span>Batch ${r.batch}</span></div><div><span class="status ${cls}"><i class="status-dot"></i>${label}</span></div></div>`; }).join('');
+    }
+    function recordReceivingReview(code, record) {
+      const now = new Date();
+      const entry = record ? { ...record, code, logo: '#' + String(Object.keys(records).indexOf(code) + 1), when: 'Just now', time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } : { code, name: 'Unverified scan', supplier: 'Unknown supplier', batch: 'No matching batch', quantity: 1, result: 'unverified', logo: '?', when: 'Just now', time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+      recentReviews = [entry, ...recentReviews.filter(item => item.code !== code)].slice(0, 12);
+      try { localStorage.setItem(recentReviewsKey, JSON.stringify(recentReviews)); } catch (err) {}
+      renderRecentReviews();
+    }
     function showView(view) {
       document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
       document.getElementById('crumb').textContent = viewNames[view] || 'Overview';
@@ -291,13 +311,14 @@
         help.textContent = 'No barcode was found in that image. Try a sharper, well-lit image with the full code visible.';
       }
     }
-    function bindScan() { const input=document.getElementById('codeInput'); const result=document.getElementById('scanResult'); const scan=()=>{const r=records[normalizeCode(input.value)]; if(!r){result.innerHTML='<div class="result" style="border-color:#f4c7cb;background:#fff8f8"><h3 style="color:#b33d49">No matching record</h3><p>This code is not present in the demonstration database. Treat the item as <b>unverified</b> and request supporting evidence from the supplier.</p></div>';return;} const cls=r.result==='clear'?'green':r.result==='review'?'amber':'red'; const title=r.result==='clear'?'Evidence matched':r.result==='review'?'Review required':'Hold shipment'; result.innerHTML=`<div class="result" style="border-color:${cls==='green'?'#bcebdc':cls==='amber'?'#f3d99f':'#f2bfc4'}"><span class="status ${cls}">${title}</span><h3 style="margin-top:12px">${r.name}</h3><p>${r.note}</p><div style="margin-top:12px;display:grid;gap:6px">${r.flags.map(f=>`<div style="font-size:12px;color:#5c6e87">✓ ${f}</div>`).join('')}</div><p style="margin-top:14px;font-size:11px"><b>Batch:</b> ${r.batch} &nbsp; <b>Serial:</b> ${r.serial} &nbsp; <b>Supplier:</b> ${r.supplier}</p></div>`;}; document.getElementById('scanBtn').addEventListener('click',scan); document.getElementById('cameraBtn').addEventListener('click',()=>openCamera(input,scan)); document.getElementById('captureBtn').onclick=()=>captureCurrentFrame(input,scan); document.getElementById('uploadBtn').addEventListener('click',()=>document.getElementById('uploadInput').click()); document.getElementById('uploadInput').addEventListener('change',event=>{const file=event.target.files[0]; if(file) scanUploadedImage(file,input,scan); event.target.value='';}); scan(); }
+    function bindScan() { const input=document.getElementById('codeInput'); const result=document.getElementById('scanResult'); const scan=()=>{const code=normalizeCode(input.value); const r=records[code]; recordReceivingReview(code, r); if(!r){result.innerHTML='<div class="result" style="border-color:#f4c7cb;background:#fff8f8"><h3 style="color:#b33d49">No matching record</h3><p>This code is not present in the demonstration database. Treat the item as <b>unverified</b> and request supporting evidence from the supplier.</p></div>';return;} const cls=r.result==='clear'?'green':r.result==='review'?'amber':'red'; const title=r.result==='clear'?'Evidence matched':r.result==='review'?'Review required':'Hold shipment'; result.innerHTML=`<div class="result" style="border-color:${cls==='green'?'#bcebdc':cls==='amber'?'#f3d99f':'#f2bfc4'}"><span class="status ${cls}">${title}</span><h3 style="margin-top:12px">${r.name}</h3><p>${r.note}</p><div style="margin-top:12px;display:grid;gap:6px">${r.flags.map(f=>`<div style="font-size:12px;color:#5c6e87">✓ ${f}</div>`).join('')}</div><p style="margin-top:14px;font-size:11px"><b>Batch:</b> ${r.batch} &nbsp; <b>Serial:</b> ${r.serial} &nbsp; <b>Supplier:</b> ${r.supplier}</p></div>`;}; document.getElementById('scanBtn').addEventListener('click',scan); document.getElementById('cameraBtn').addEventListener('click',()=>openCamera(input,scan)); document.getElementById('captureBtn').onclick=()=>captureCurrentFrame(input,scan); document.getElementById('uploadBtn').addEventListener('click',()=>document.getElementById('uploadInput').click()); document.getElementById('uploadInput').addEventListener('change',event=>{const file=event.target.files[0]; if(file) scanUploadedImage(file,input,scan); event.target.value='';}); scan(); }
     document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
     document.addEventListener('click',e=>{const link=e.target.closest('[data-view-link]');if(link)showView(link.dataset.viewLink);});
     document.getElementById('reviewBtn').addEventListener('click',()=>showView('shipments'));
     document.getElementById('closeCamera').addEventListener('click', closeCamera);
     document.getElementById('closeCameraAction').addEventListener('click', closeCamera);
     document.getElementById('cameraModal').addEventListener('click', e => { if (e.target.id === 'cameraModal') closeCamera(); });
+    renderRecentReviews();
   </script>
 </body>
 </html>
