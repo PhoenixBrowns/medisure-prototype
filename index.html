@@ -141,6 +141,8 @@
     #reader__dashboard_section { padding: 8px 0 0 !important; }
     #reader__dashboard_section_csr button { border: 0; background: var(--blue); color: #fff; border-radius: 8px; padding: 8px 11px; font-weight: 700; }
     .camera-help { color: var(--muted); font-size: 12px; line-height: 1.45; margin: 11px 2px 2px; }
+    .camera-actions { display: flex; gap: 9px; margin-top: 12px; }
+    .camera-actions button { flex: 1; }
     @media (max-width: 1100px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid-main, .bottom-grid { grid-template-columns: 1fr; } }
     @media (max-width: 760px) { .sidebar { width: 70px; padding: 19px 9px; } .brand { padding: 0 6px 23px; } .brand > div:last-child, .nav-label, .nav button span:not(.nav-icon), .compliance { display: none; } .nav button { justify-content: center; padding: 12px 8px; } .sidebar-bottom { padding: 0; } .topbar { padding: 0 18px; } .content { padding: 24px 16px 40px; } .page-head { display: block; } .page-head .primary { margin-top: 18px; } .shipment { grid-template-columns: 1fr 90px; } .shipment > .cell:nth-child(2), .shipment > .cell:nth-child(3) { display: none; } .top-actions { gap: 7px; } }
     @media (max-width: 500px) { .cards { grid-template-columns: 1fr 1fr; gap: 9px; } .stat { padding: 13px; } .stat-value { font-size: 21px; } .stat-label { font-size: 11px; } .stat-foot { font-size: 10px; } h1 { font-size: 23px; } .scan-controls { display: grid; } }
@@ -191,7 +193,7 @@
     </main>
   </div>
   <div id="cameraModal" class="camera-modal hidden" role="dialog" aria-modal="true" aria-label="Scan barcode with camera">
-    <div class="camera-dialog"><div class="camera-dialog-head"><h2>Scan product code</h2><button class="close-camera" id="closeCamera" aria-label="Close camera">×</button></div><div id="reader"></div><p class="camera-help" id="cameraHelp">Point your camera at a barcode or DataMatrix code. The result will be checked against the receiving records.</p></div>
+    <div class="camera-dialog"><div class="camera-dialog-head"><h2>Scan product code</h2><button class="close-camera" id="closeCamera" aria-label="Close camera">×</button></div><div id="reader"></div><div class="camera-actions"><button class="primary" id="captureBtn">Capture &amp; check</button><button class="secondary" id="closeCameraAction">Close</button></div><p class="camera-help" id="cameraHelp">Point your camera at a barcode or DataMatrix code, then capture it to check the sample records.</p></div>
   </div>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script>
@@ -215,7 +217,7 @@
       if (view === 'shipments') bindScan();
     }
     function buildView(view) {
-      if (view === 'shipments') return `<div class="scan-box"><label for="codeInput">Scan barcode or enter product code</label><div class="scan-controls"><input id="codeInput" value="8938501234567" placeholder="Example: 8938501234567" /><button class="primary" id="scanBtn">Check code</button><button class="secondary" id="cameraBtn">Use camera</button><button class="secondary" id="uploadBtn">Upload code image</button><input id="uploadInput" type="file" accept="image/*" hidden /></div><div id="scanResult" style="margin-top:14px"></div></div><h2>Recent receiving reviews</h2>${shipmentTable()}`;
+      if (view === 'shipments') return `<div class="scan-box"><label for="codeInput">Scan barcode or enter product code</label><div class="scan-controls"><input id="codeInput" value="8938501234567" placeholder="Example: 8938501234567" /><button class="primary" id="scanBtn">Check code</button><button class="secondary" id="cameraBtn">Use camera</button><button class="secondary" id="uploadBtn">Upload image</button><input id="uploadInput" type="file" accept="image/*" hidden /></div><div id="scanResult" style="margin-top:14px"></div></div><h2>Recent receiving reviews</h2>${shipmentTable()}`;
       if (view === 'batches') return `<h2>Batch records</h2><p class="subhead">A traceable record of product, serial, supplier, and receiving evidence.</p>${batchTable()}`;
       if (view === 'recalls') return `<h2>Recall alerts</h2><p class="subhead">Review alerts against batches recorded at this clinic.</p><div class="recall" style="margin-top:22px"><h3>Active: Adrenaline 1mg/ml · Batch HB-2502</h3><p>This batch is flagged for review in the demonstration dataset. Hold affected stock and follow your regulatory procedure.</p><button>Open affected batch →</button></div><div class="result" style="margin-top:14px"><h3>Resolved: Amoxicillin 500mg · Batch VC-2504</h3><p>Alert closed after supplier documentation was reviewed.</p></div>`;
       if (view === 'suppliers') return `<h2>Supplier evidence</h2><p class="subhead">Credential status and receiving history for suppliers used by this clinic.</p><div style="margin-top:18px">${['MedPharm Vietnam|Trusted|14 shipments · License verified','VinaCare Pharma|Trusted|9 shipments · License verified','HealthBridge Co.|Review|3 shipments · Invoice mismatch'].map((x,i)=>{const [n,s,m]=x.split('|');return `<div class="supplier-row" style="padding-left:0;padding-right:0"><div><div class="supplier-name"><span class="supplier-initial">${n.split(' ').map(a=>a[0]).join('').slice(0,2)}</span>${n}</div><div class="supplier-meta">${m}</div></div><span class="status ${s==='Trusted'?'green':'amber'}">${s}</span></div>`}).join('')}</div>`;
@@ -225,6 +227,7 @@
     function batchTable() { return `<div class="panel" style="box-shadow:none;margin-top:18px"><div class="shipment-list">${Object.values(records).map(r=>`<div class="shipment"><div class="product"><div class="product-logo">Rx</div><div><strong>${r.name}</strong><span>${r.supplier} · ${r.batch}</span></div></div><div class="cell">${r.serial}<span>Serial number</span></div><div class="cell">${r.result.toUpperCase()}<span>Risk status</span></div><span class="status ${r.result==='clear'?'green':r.result==='review'?'amber':'red'}">${r.result}</span></div>`).join('')}</div></div>`; }
     let activeQrScanner = null;
     let scannerIsRunning = false;
+    function normalizeCode(value) { return String(value || '').trim().replace(/\s+/g, ''); }
     async function stopActiveScanner() {
       if (!activeQrScanner) return;
       if (scannerIsRunning) { try { await activeQrScanner.stop(); } catch (err) {} }
@@ -240,26 +243,38 @@
     async function openCamera(input, scan) {
       const modal = document.getElementById('cameraModal'); const help = document.getElementById('cameraHelp'); const reader = document.getElementById('reader');
       await stopActiveScanner();
-      reader.innerHTML = ''; modal.classList.remove('hidden'); help.textContent = 'Allow camera access, then point the camera at the barcode or DataMatrix code.';
+      reader.innerHTML = ''; modal.classList.remove('hidden'); help.textContent = 'Allow camera access, point the camera at the code, then press “Capture & check”.';
       if (!window.Html5Qrcode) { help.textContent = 'The scanner library could not load. Use manual entry or upload an image instead.'; return; }
       try {
         activeQrScanner = new Html5Qrcode('reader');
-        await activeQrScanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 260, height: 150 }, aspectRatio: 1.333 }, async decodedText => { input.value = decodedText.trim(); await closeCamera(); scan(); }, () => {});
+        await activeQrScanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 260, height: 150 }, aspectRatio: 1.333 }, async decodedText => { input.value = normalizeCode(decodedText); await closeCamera(); scan(); }, () => {});
         scannerIsRunning = true;
       } catch (err) {
         await stopActiveScanner();
-        help.textContent = 'Camera access was unavailable or denied. Close this window and use “Upload code image” or manual entry.';
+        help.textContent = 'Camera access was unavailable or denied. Close this window and use “Upload image” or manual entry.';
       }
     }
+    async function captureCurrentFrame(input, scan) {
+      const video = document.querySelector('#reader video'); const help = document.getElementById('cameraHelp');
+      if (!video || !video.videoWidth || !video.videoHeight) { help.textContent = 'The camera is not ready yet. Wait a moment, then try Capture & check again.'; return; }
+      const canvas = document.createElement('canvas'); canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .95));
+      if (!blob) { help.textContent = 'The camera frame could not be captured. Try again.'; return; }
+      await scanImageFile(new File([blob], 'captured-barcode.jpg', { type: 'image/jpeg' }), input, scan, 'Checking the captured image locally…');
+    }
     async function scanUploadedImage(file, input, scan) {
+      await scanImageFile(file, input, scan, 'Checking the uploaded image locally…');
+    }
+    async function scanImageFile(file, input, scan, message) {
       const modal = document.getElementById('cameraModal'); const help = document.getElementById('cameraHelp'); const reader = document.getElementById('reader');
       await stopActiveScanner();
-      reader.innerHTML = ''; modal.classList.remove('hidden'); help.textContent = 'Analyzing the uploaded image locally…';
+      reader.innerHTML = ''; modal.classList.remove('hidden'); help.textContent = message;
       if (!window.Html5Qrcode) { help.textContent = 'The scanner library could not load. Enter the product code manually.'; return; }
       try {
         activeQrScanner = new Html5Qrcode('reader');
         const decodedText = await activeQrScanner.scanFile(file, true);
-        input.value = decodedText.trim();
+        input.value = normalizeCode(decodedText);
         await closeCamera();
         scan();
       } catch (err) {
@@ -267,11 +282,12 @@
         help.textContent = 'No barcode was found in that image. Try a sharper, well-lit image with the full code visible.';
       }
     }
-    function bindScan() { const input=document.getElementById('codeInput'); const result=document.getElementById('scanResult'); const scan=()=>{const r=records[input.value.trim()]; if(!r){result.innerHTML='<div class="result" style="border-color:#f4c7cb;background:#fff8f8"><h3 style="color:#b33d49">No matching record</h3><p>This code is not present in the demonstration database. Treat the item as <b>unverified</b> and request supporting evidence from the supplier.</p></div>';return;} const cls=r.result==='clear'?'green':r.result==='review'?'amber':'red'; const title=r.result==='clear'?'Evidence matched':r.result==='review'?'Review required':'Hold shipment'; result.innerHTML=`<div class="result" style="border-color:${cls==='green'?'#bcebdc':cls==='amber'?'#f3d99f':'#f2bfc4'}"><span class="status ${cls}">${title}</span><h3 style="margin-top:12px">${r.name}</h3><p>${r.note}</p><div style="margin-top:12px;display:grid;gap:6px">${r.flags.map(f=>`<div style="font-size:12px;color:#5c6e87">✓ ${f}</div>`).join('')}</div><p style="margin-top:14px;font-size:11px"><b>Batch:</b> ${r.batch} &nbsp; <b>Serial:</b> ${r.serial} &nbsp; <b>Supplier:</b> ${r.supplier}</p></div>`;}; document.getElementById('scanBtn').addEventListener('click',scan); document.getElementById('cameraBtn').addEventListener('click',()=>openCamera(input,scan)); document.getElementById('uploadBtn').addEventListener('click',()=>document.getElementById('uploadInput').click()); document.getElementById('uploadInput').addEventListener('change',event=>{const file=event.target.files[0]; if(file) scanUploadedImage(file,input,scan); event.target.value='';}); scan(); }
+    function bindScan() { const input=document.getElementById('codeInput'); const result=document.getElementById('scanResult'); const scan=()=>{const r=records[normalizeCode(input.value)]; if(!r){result.innerHTML='<div class="result" style="border-color:#f4c7cb;background:#fff8f8"><h3 style="color:#b33d49">No matching record</h3><p>This code is not present in the demonstration database. Treat the item as <b>unverified</b> and request supporting evidence from the supplier.</p></div>';return;} const cls=r.result==='clear'?'green':r.result==='review'?'amber':'red'; const title=r.result==='clear'?'Evidence matched':r.result==='review'?'Review required':'Hold shipment'; result.innerHTML=`<div class="result" style="border-color:${cls==='green'?'#bcebdc':cls==='amber'?'#f3d99f':'#f2bfc4'}"><span class="status ${cls}">${title}</span><h3 style="margin-top:12px">${r.name}</h3><p>${r.note}</p><div style="margin-top:12px;display:grid;gap:6px">${r.flags.map(f=>`<div style="font-size:12px;color:#5c6e87">✓ ${f}</div>`).join('')}</div><p style="margin-top:14px;font-size:11px"><b>Batch:</b> ${r.batch} &nbsp; <b>Serial:</b> ${r.serial} &nbsp; <b>Supplier:</b> ${r.supplier}</p></div>`;}; document.getElementById('scanBtn').addEventListener('click',scan); document.getElementById('cameraBtn').addEventListener('click',()=>openCamera(input,scan)); document.getElementById('captureBtn').onclick=()=>captureCurrentFrame(input,scan); document.getElementById('uploadBtn').addEventListener('click',()=>document.getElementById('uploadInput').click()); document.getElementById('uploadInput').addEventListener('change',event=>{const file=event.target.files[0]; if(file) scanUploadedImage(file,input,scan); event.target.value='';}); scan(); }
     document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
     document.addEventListener('click',e=>{const link=e.target.closest('[data-view-link]');if(link)showView(link.dataset.viewLink);});
     document.getElementById('reviewBtn').addEventListener('click',()=>showView('shipments'));
     document.getElementById('closeCamera').addEventListener('click', closeCamera);
+    document.getElementById('closeCameraAction').addEventListener('click', closeCamera);
     document.getElementById('cameraModal').addEventListener('click', e => { if (e.target.id === 'cameraModal') closeCamera(); });
   </script>
 </body>
