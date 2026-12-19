@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b67c2" />
+  <meta name="description" content="MediSure pharmaceutical procurement intelligence prototype." />
+  <title>MediSure | Procurement intelligence</title>
+  <style>
+    :root {
+      --navy: #102f68;
+      --blue: #0b72ce;
+      --blue-2: #2cb7ef;
+      --ink: #17223b;
+      --muted: #71809a;
+      --line: #e5ebf3;
+      --panel: #ffffff;
+      --bg: #f5f8fc;
+      --green: #12a67a;
+      --green-bg: #e8f8f2;
+      --amber: #d68113;
+      --amber-bg: #fff5df;
+      --red: #cf4b55;
+      --red-bg: #fff0f1;
+      --shadow: 0 18px 45px rgba(31, 65, 110, .08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--bg); font-size: 15px; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .app { min-height: 100vh; display: flex; }
+    .sidebar { width: 254px; background: #fff; border-right: 1px solid var(--line); padding: 26px 17px; display: flex; flex-direction: column; }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 11px 30px; }
+    .brand-mark { width: 40px; height: 40px; border-radius: 13px; background: linear-gradient(145deg, var(--blue-2), var(--blue)); color: #fff; display: grid; place-items: center; box-shadow: 0 8px 20px rgba(11,114,206,.23); font-size: 23px; font-weight: 800; }
+    .brand strong { font-size: 18px; letter-spacing: -.4px; }
+    .brand small { display: block; color: var(--muted); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; margin-top: 2px; }
+    .nav-label { color: #9aa8ba; font-size: 10px; font-weight: 800; letter-spacing: .12em; padding: 0 13px 8px; text-transform: uppercase; }
+    .nav { display: grid; gap: 5px; }
+    .nav button { border: 0; background: transparent; color: #66758e; display: flex; align-items: center; gap: 12px; padding: 12px 13px; border-radius: 11px; text-align: left; font-weight: 650; width: 100%; }
+    .nav button:hover { background: #f1f6fc; color: var(--blue); }
+    .nav button.active { background: #eaf4ff; color: var(--blue); }
+    .nav-icon { width: 21px; text-align: center; font-size: 18px; }
+    .sidebar-bottom { margin-top: auto; padding: 15px 13px 0; }
+    .compliance { background: #f2f8ff; border: 1px solid #d7eaff; border-radius: 15px; padding: 15px; }
+    .compliance p { margin: 7px 0 0; line-height: 1.5; color: #62728d; font-size: 12px; }
+    .main { min-width: 0; flex: 1; }
+    .topbar { height: 75px; background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 38px; }
+    .crumb { color: var(--muted); font-size: 13px; }
+    .crumb b { color: var(--ink); }
+    .top-actions { display: flex; align-items: center; gap: 18px; }
+    .icon-button { border: 0; background: transparent; color: #7e8aa0; font-size: 20px; padding: 7px; position: relative; }
+    .dot { position: absolute; width: 7px; height: 7px; background: var(--red); border: 2px solid #fff; border-radius: 50%; top: 5px; right: 4px; }
+    .avatar { width: 35px; height: 35px; border-radius: 50%; background: #dcecff; color: var(--blue); display: grid; place-items: center; font-weight: 800; font-size: 12px; }
+    .content { padding: 34px 38px 50px; max-width: 1480px; }
+    .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 25px; margin-bottom: 26px; }
+    h1 { margin: 0; font-size: 28px; letter-spacing: -.8px; }
+    .subhead { margin: 7px 0 0; color: var(--muted); }
+    .primary { border: 0; background: linear-gradient(135deg, var(--blue), #0c5bb6); color: white; padding: 12px 17px; border-radius: 10px; font-weight: 750; box-shadow: 0 8px 18px rgba(11,114,206,.22); }
+    .primary:hover { filter: brightness(1.05); transform: translateY(-1px); }
+    .secondary { border: 1px solid #d7e1ed; background: #fff; color: var(--ink); padding: 11px 15px; border-radius: 10px; font-weight: 700; }
+    .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .stat { background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 15px; padding: 18px; }
+    .stat-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+    .stat-label { color: var(--muted); font-weight: 650; font-size: 13px; }
+    .stat-value { font-size: 26px; font-weight: 800; margin-top: 12px; letter-spacing: -.7px; }
+    .stat-foot { color: var(--muted); font-size: 12px; margin-top: 5px; }
+    .trend { color: var(--green); font-size: 12px; font-weight: 800; }
+    .trend.warn { color: var(--amber); }
+    .stat-icon { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 10px; background: #edf6ff; color: var(--blue); font-size: 18px; }
+    .grid-main { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(330px, .85fr); gap: 20px; align-items: start; }
+    .panel { background: #fff; border: 1px solid var(--line); border-radius: 15px; box-shadow: var(--shadow); overflow: hidden; }
+    .panel-head { padding: 20px 21px; display: flex; align-items: center; justify-content: space-between; gap: 15px; border-bottom: 1px solid var(--line); }
+    .panel-head h2 { margin: 0; font-size: 16px; letter-spacing: -.25px; }
+    .panel-head a { color: var(--blue); font-size: 12px; font-weight: 800; cursor: pointer; }
+    .shipment-list { padding: 7px 29px 12px 21px; }
+    .shipment { display: grid; grid-template-columns: minmax(0, 1fr) 78px 112px 88px; gap: 14px; align-items: center; padding: 17px 0; border-bottom: 1px solid #edf1f5; }
+    .shipment > * { min-width: 0; }
+    .shipment > .status { justify-self: start; }
+    .shipment:last-child { border-bottom: 0; }
+    .product { display: flex; gap: 11px; align-items: center; min-width: 0; }
+    .product-logo { width: 35px; height: 35px; border-radius: 10px; background: #f0f6fc; color: var(--blue); display: grid; place-items: center; font-weight: 850; flex: 0 0 auto; }
+    .product > div:last-child { min-width: 0; }
+    .product strong { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .product span, .cell span { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }
+    .product span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cell { min-width: 0; font-size: 12px; font-weight: 700; }
+    .cell span { white-space: nowrap; }
+    .status { display: inline-flex; align-items: center; gap: 6px; border-radius: 20px; padding: 6px 9px; font-weight: 800; font-size: 11px; white-space: nowrap; }
+    .status.green { color: #087b5c; background: var(--green-bg); }
+    .status.amber { color: #a86808; background: var(--amber-bg); }
+    .status.red { color: #b33d49; background: var(--red-bg); }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .risk-card { padding: 20px; }
+    .risk-score { display: flex; align-items: center; gap: 17px; margin: 4px 0 18px; }
+    .score-ring { width: 82px; height: 82px; border-radius: 50%; display: grid; place-items: center; position: relative; flex: 0 0 auto; background: conic-gradient(from 0deg, var(--green) 0deg 295deg, #e6f5f0 295deg 360deg); }
+    .score-ring::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: #fff; }
+    .score-ring span { position: relative; z-index: 1; color: var(--green); font-weight: 850; font-size: 22px; }
+    .risk-score h3 { margin: 0; font-size: 16px; }
+    .risk-score p { color: var(--muted); margin: 5px 0 0; font-size: 12px; line-height: 1.45; }
+    .risk-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 11px 0; border-top: 1px solid #edf1f5; font-size: 12px; }
+    .risk-row span { color: var(--muted); }
+    .check { color: var(--green); font-weight: 800; }
+    .warning { color: var(--amber); font-weight: 800; }
+    .recall { margin-top: 20px; background: #fff8e8; border: 1px solid #fae0a9; border-radius: 15px; padding: 17px; }
+    .recall h3 { color: #9c620c; margin: 0 0 6px; font-size: 14px; }
+    .recall p { margin: 0; color: #856b3b; line-height: 1.5; font-size: 12px; }
+    .recall button { margin-top: 12px; border: 0; color: #a86808; background: transparent; font-weight: 800; padding: 0; font-size: 12px; }
+    .bottom-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 20px; margin-top: 20px; }
+    .supplier-row, .audit-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 14px 20px; border-bottom: 1px solid #edf1f5; }
+    .supplier-row:last-child, .audit-row:last-child { border-bottom: 0; }
+    .supplier-name { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 750; }
+    .supplier-initial { width: 29px; height: 29px; display: grid; place-items: center; background: #edf5ff; color: var(--blue); border-radius: 9px; font-size: 11px; }
+    .supplier-meta { color: var(--muted); font-size: 11px; margin-top: 4px; }
+    .audit-row { justify-content: flex-start; }
+    .audit-time { color: var(--muted); width: 62px; font-size: 11px; }
+    .audit-text { font-size: 12px; line-height: 1.35; }
+    .audit-text span { color: var(--muted); }
+    .notice { margin-top: 22px; color: #72829a; font-size: 11px; line-height: 1.6; }
+    .hidden { display: none !important; }
+    .view-card { padding: 28px; min-height: 500px; }
+    .view-card h2 { margin-top: 0; }
+    .scan-box { border: 1px dashed #a7c9ea; background: #f5faff; border-radius: 15px; padding: 22px; margin: 22px 0; }
+    .scan-box label { display: block; font-weight: 800; font-size: 13px; margin-bottom: 9px; }
+    .scan-controls { display: flex; gap: 9px; }
+    .scan-controls input { min-width: 0; flex: 1; border: 1px solid #cfdae8; border-radius: 9px; padding: 12px 13px; outline: none; }
+    .scan-controls input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px #dceefe; }
+    .result { padding: 16px; border-radius: 12px; border: 1px solid var(--line); background: #fff; }
+    .result h3 { margin: 0 0 7px; }
+    .result p { color: var(--muted); line-height: 1.55; margin: 0; }
+    .empty { color: var(--muted); padding: 50px 10px; text-align: center; }
+    .camera-modal { position: fixed; inset: 0; z-index: 10; background: rgba(9, 29, 61, .72); display: grid; place-items: center; padding: 18px; }
+    .camera-modal.hidden { display: none; }
+    .camera-dialog { width: min(440px, 100%); background: #fff; border-radius: 18px; padding: 18px; box-shadow: 0 25px 70px rgba(0,0,0,.25); }
+    .camera-dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 13px; }
+    .camera-dialog-head h2 { margin: 0; font-size: 17px; }
+    .close-camera { border: 0; background: #f1f5f9; color: #68768d; border-radius: 8px; width: 31px; height: 31px; font-size: 18px; }
+    #cameraVideo { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; background: #0c1d38; }
+    .camera-help { color: var(--muted); font-size: 12px; line-height: 1.45; margin: 11px 2px 2px; }
+    @media (max-width: 1100px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid-main, .bottom-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 760px) { .sidebar { width: 70px; padding: 19px 9px; } .brand { padding: 0 6px 23px; } .brand > div:last-child, .nav-label, .nav button span:not(.nav-icon), .compliance { display: none; } .nav button { justify-content: center; padding: 12px 8px; } .sidebar-bottom { padding: 0; } .topbar { padding: 0 18px; } .content { padding: 24px 16px 40px; } .page-head { display: block; } .page-head .primary { margin-top: 18px; } .shipment { grid-template-columns: 1fr 90px; } .shipment > .cell:nth-child(2), .shipment > .cell:nth-child(3) { display: none; } .top-actions { gap: 7px; } }
+    @media (max-width: 500px) { .cards { grid-template-columns: 1fr 1fr; gap: 9px; } .stat { padding: 13px; } .stat-value { font-size: 21px; } .stat-label { font-size: 11px; } .stat-foot { font-size: 10px; } h1 { font-size: 23px; } .scan-controls { display: grid; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">✚</div><div><strong>MediSure</strong><small>Procurement intelligence</small></div></div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav" aria-label="Main navigation">
+        <button class="active" data-view="overview"><span class="nav-icon">▦</span><span>Overview</span></button>
+        <button data-view="shipments"><span class="nav-icon">⌁</span><span>Incoming shipments</span></button>
+        <button data-view="batches"><span class="nav-icon">▤</span><span>Batch records</span></button>
+        <button data-view="recalls"><span class="nav-icon">⚠</span><span>Recall alerts</span></button>
+        <button data-view="suppliers"><span class="nav-icon">♙</span><span>Suppliers</span></button>
+        <button data-view="audit"><span class="nav-icon">◷</span><span>Audit log</span></button>
+      </nav>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div class="crumb">Workspace / <b id="crumb">Overview</b></div><div class="top-actions"><button class="icon-button" aria-label="Notifications">♧<i class="dot"></i></button><div class="avatar">DR</div></div></header>
+      <section class="content">
+        <div id="overview-view">
+          <div class="page-head"><div><h1>Good morning, Dr. Lan</h1><p class="subhead">Review incoming medicine before it enters clinical inventory.</p></div><button class="primary" id="reviewBtn">＋ Review incoming shipment</button></div>
+          <div class="cards">
+            <div class="stat"><div class="stat-top"><span class="stat-label">Open reviews</span><span class="stat-icon">⌁</span></div><div class="stat-value">12</div><div class="stat-foot"><span class="trend">3 ready to clear</span></div></div>
+            <div class="stat"><div class="stat-top"><span class="stat-label">Batches tracked</span><span class="stat-icon">▤</span></div><div class="stat-value">248</div><div class="stat-foot"><span class="trend">+18 this month</span></div></div>
+            <div class="stat"><div class="stat-top"><span class="stat-label">Recall matches</span><span class="stat-icon">⚠</span></div><div class="stat-value">2</div><div class="stat-foot"><span class="trend warn">Needs attention</span></div></div>
+            <div class="stat"><div class="stat-top"><span class="stat-label">Supplier coverage</span><span class="stat-icon">♙</span></div><div class="stat-value">86%</div><div class="stat-foot">Evidence complete</div></div>
+          </div>
+          <div class="grid-main">
+            <div class="panel"><div class="panel-head"><h2>Incoming shipment reviews</h2><a data-view-link="shipments">View all</a></div><div class="shipment-list">
+              <div class="shipment"><div class="product"><div class="product-logo">β</div><div><strong>Ceftriaxone 1g injection</strong><span>MedPharm Vietnam · MS-2408</span></div></div><div class="cell">Today<span>09:42</span></div><div class="cell">12 items<span>Batch MS-2408</span></div><div><span class="status amber"><i class="status-dot"></i>Review</span></div></div>
+              <div class="shipment"><div class="product"><div class="product-logo">+</div><div><strong>Amoxicillin 500mg</strong><span>VinaCare Pharma · VC-2610</span></div></div><div class="cell">Today<span>08:15</span></div><div class="cell">48 items<span>Batch VC-2610</span></div><div><span class="status green"><i class="status-dot"></i>Clear</span></div></div>
+              <div class="shipment"><div class="product"><div class="product-logo">Rx</div><div><strong>Adrenaline 1mg/ml</strong><span>HealthBridge Co. · HB-2502</span></div></div><div class="cell">Yesterday<span>16:30</span></div><div class="cell">20 items<span>Batch HB-2502</span></div><div><span class="status red"><i class="status-dot"></i>Hold</span></div></div>
+            </div></div>
+            <div class="panel"><div class="panel-head"><h2>Latest risk summary</h2><a data-view-link="audit">Audit trail</a></div><div class="risk-card"><div class="risk-score"><div class="score-ring"><span>82</span></div><div><h3>Evidence looks strong</h3><p>Current receiving activity is mostly within your review rules.</p></div></div><div class="risk-row"><span>Supplier credentials</span><b class="check">✓ Complete</b></div><div class="risk-row"><span>Product & batch documents</span><b class="check">✓ Matched</b></div><div class="risk-row"><span>Recall screening</span><b class="warning">! 2 matches</b></div><div class="risk-row"><span>Traceability records</span><b class="check">✓ 96%</b></div><div class="recall"><h3>2 recall alerts require review</h3><p>Affected batches may overlap with inventory recorded at this clinic. Review before dispensing.</p><button data-view-link="recalls">Open recall alerts →</button></div></div></div>
+          </div>
+          <div class="bottom-grid">
+            <div class="panel"><div class="panel-head"><h2>Supplier evidence</h2><a data-view-link="suppliers">Manage suppliers</a></div><div class="supplier-row"><div><div class="supplier-name"><span class="supplier-initial">MP</span>MedPharm Vietnam</div><div class="supplier-meta">License and invoice verified · 14 shipments</div></div><span class="status green">Trusted</span></div><div class="supplier-row"><div><div class="supplier-name"><span class="supplier-initial">VC</span>VinaCare Pharma</div><div class="supplier-meta">License verified · 9 shipments</div></div><span class="status green">Trusted</span></div><div class="supplier-row"><div><div class="supplier-name"><span class="supplier-initial">HB</span>HealthBridge Co.</div><div class="supplier-meta">Invoice mismatch · 3 shipments</div></div><span class="status amber">Review</span></div></div>
+            <div class="panel"><div class="panel-head"><h2>Recent activity</h2><a data-view-link="audit">View log</a></div><div class="audit-row"><span class="audit-time">09:42</span><div class="audit-text"><b>Shipment MS-2408 was received</b><br><span>Barcode and batch record added</span></div></div><div class="audit-row"><span class="audit-time">08:15</span><div class="audit-text"><b>Supplier evidence was updated</b><br><span>VinaCare Pharma · by Dr. Lan</span></div></div><div class="audit-row"><span class="audit-time">Yesterday</span><div class="audit-text"><b>Recall alert was created</b><br><span>Adrenaline batch HB-2502</span></div></div></div>
+          </div>
+          <p class="notice">MediSure flags procurement risk based on available evidence. It does not independently certify a product as genuine or replace regulatory, clinical, or supplier checks.</p>
+        </div>
+
+        <div id="functional-view" class="hidden"><div class="page-head"><div><h1 id="view-title">Review incoming shipment</h1><p class="subhead" id="view-subtitle">Scan a product code and compare it with your receiving records.</p></div><button class="secondary" data-view-link="overview">Back to overview</button></div><div class="panel view-card" id="functional-content"></div></div>
+      </section>
+    </main>
+  </div>
+  <div id="cameraModal" class="camera-modal hidden" role="dialog" aria-modal="true" aria-label="Scan barcode with camera">
+    <div class="camera-dialog"><div class="camera-dialog-head"><h2>Scan product code</h2><button class="close-camera" id="closeCamera" aria-label="Close camera">×</button></div><video id="cameraVideo" autoplay playsinline muted></video><p class="camera-help" id="cameraHelp">Point your camera at a barcode or DataMatrix code. The result will be checked against the receiving records.</p></div>
+  </div>
+  <script>
+    const records = {
+      "8938501234567": { name: "Ceftriaxone 1g injection", batch: "MS-2408", supplier: "MedPharm Vietnam", serial: "MS2408-00012", result: "review", note: "Product code is recognized, but receiving evidence needs a human review before clearance.", flags: ["Supplier license: verified", "Batch documentation: matched", "Recall status: no active match", "Price variance: 8% below recent average"] },
+      "8938507654321": { name: "Amoxicillin 500mg", batch: "VC-2610", supplier: "VinaCare Pharma", serial: "VC2610-00048", result: "clear", note: "The product, batch, and supplier evidence match the demonstration receiving records.", flags: ["Supplier license: verified", "Batch documentation: matched", "Recall status: no active match", "Invoice: matched"] },
+      "8938509990001": { name: "Adrenaline 1mg/ml", batch: "HB-2502", supplier: "HealthBridge Co.", serial: "HB2502-00020", result: "hold", note: "Hold this shipment. The batch is linked to an active recall alert in this demonstration dataset.", flags: ["Supplier license: verified", "Batch documentation: incomplete", "Recall status: active match", "Invoice: mismatch"] }
+    };
+    const viewNames = { overview: "Overview", shipments: "Incoming shipments", batches: "Batch records", recalls: "Recall alerts", suppliers: "Suppliers", audit: "Audit log" };
+    const overview = document.getElementById('overview-view');
+    const functional = document.getElementById('functional-view');
+    const functionalContent = document.getElementById('functional-content');
+    function showView(view) {
+      document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+      document.getElementById('crumb').textContent = viewNames[view] || 'Overview';
+      if (view === 'overview') { overview.classList.remove('hidden'); functional.classList.add('hidden'); return; }
+      overview.classList.add('hidden'); functional.classList.remove('hidden');
+      document.getElementById('view-title').textContent = view === 'shipments' ? 'Incoming shipment reviews' : viewNames[view];
+      document.getElementById('view-subtitle').textContent = view === 'shipments' ? 'Check evidence before medicines enter clinical inventory.' : 'A focused view of your procurement risk and traceability records.';
+      functionalContent.innerHTML = buildView(view);
+      if (view === 'shipments') bindScan();
+    }
+    function buildView(view) {
+      if (view === 'shipments') return `<div class="scan-box"><label for="codeInput">Scan barcode or enter product code</label><div class="scan-controls"><input id="codeInput" value="8938501234567" placeholder="Example: 8938501234567" /><button class="primary" id="scanBtn">Check code</button><button class="secondary" id="cameraBtn">Use camera</button></div><div id="scanResult" style="margin-top:14px"></div></div><h2>Recent receiving reviews</h2>${shipmentTable()}`;
+      if (view === 'batches') return `<h2>Batch records</h2><p class="subhead">A traceable record of product, serial, supplier, and receiving evidence.</p>${batchTable()}`;
+      if (view === 'recalls') return `<h2>Recall alerts</h2><p class="subhead">Review alerts against batches recorded at this clinic.</p><div class="recall" style="margin-top:22px"><h3>Active: Adrenaline 1mg/ml · Batch HB-2502</h3><p>This batch is flagged for review in the demonstration dataset. Hold affected stock and follow your regulatory procedure.</p><button>Open affected batch →</button></div><div class="result" style="margin-top:14px"><h3>Resolved: Amoxicillin 500mg · Batch VC-2504</h3><p>Alert closed after supplier documentation was reviewed.</p></div>`;
+      if (view === 'suppliers') return `<h2>Supplier evidence</h2><p class="subhead">Credential status and receiving history for suppliers used by this clinic.</p><div style="margin-top:18px">${['MedPharm Vietnam|Trusted|14 shipments · License verified','VinaCare Pharma|Trusted|9 shipments · License verified','HealthBridge Co.|Review|3 shipments · Invoice mismatch'].map((x,i)=>{const [n,s,m]=x.split('|');return `<div class="supplier-row" style="padding-left:0;padding-right:0"><div><div class="supplier-name"><span class="supplier-initial">${n.split(' ').map(a=>a[0]).join('').slice(0,2)}</span>${n}</div><div class="supplier-meta">${m}</div></div><span class="status ${s==='Trusted'?'green':'amber'}">${s}</span></div>`}).join('')}</div>`;
+      return `<h2>${view === 'audit' ? 'Audit log' : 'Workspace overview'}</h2><p class="subhead">Append-only activity records for receiving and risk decisions.</p><div style="margin-top:18px">${['09:42 · Shipment MS-2408 received · Barcode and batch record added','08:15 · Supplier evidence updated · VinaCare Pharma','Yesterday · Recall alert created · Adrenaline batch HB-2502','Yesterday · Shipment HB-2502 placed on hold · Invoice mismatch'].map(x=>`<div class="audit-row" style="padding-left:0;padding-right:0"><span class="audit-time">${x.split(' · ')[0]}</span><div class="audit-text"><b>${x.split(' · ')[1]}</b><br><span>${x.split(' · ')[2]}</span></div></div>`).join('')}</div>`;
+    }
+    function shipmentTable() { return `<div class="panel" style="box-shadow:none;margin-top:18px"><div class="shipment-list"><div class="shipment"><div class="product"><div class="product-logo">β</div><div><strong>Ceftriaxone 1g injection</strong><span>MedPharm Vietnam · MS-2408</span></div></div><div class="cell">12 items<span>Today</span></div><div class="cell">Review<span>Evidence check</span></div><span class="status amber">Review</span></div><div class="shipment"><div class="product"><div class="product-logo">+</div><div><strong>Amoxicillin 500mg</strong><span>VinaCare Pharma · VC-2610</span></div></div><div class="cell">48 items<span>Today</span></div><div class="cell">Clear<span>Evidence matched</span></div><span class="status green">Clear</span></div><div class="shipment"><div class="product"><div class="product-logo">Rx</div><div><strong>Adrenaline 1mg/ml</strong><span>HealthBridge Co. · HB-2502</span></div></div><div class="cell">20 items<span>Yesterday</span></div><div class="cell">Hold<span>Recall match</span></div><span class="status red">Hold</span></div></div></div>`; }
+    function batchTable() { return `<div class="panel" style="box-shadow:none;margin-top:18px"><div class="shipment-list">${Object.values(records).map(r=>`<div class="shipment"><div class="product"><div class="product-logo">Rx</div><div><strong>${r.name}</strong><span>${r.supplier} · ${r.batch}</span></div></div><div class="cell">${r.serial}<span>Serial number</span></div><div class="cell">${r.result.toUpperCase()}<span>Risk status</span></div><span class="status ${r.result==='clear'?'green':r.result==='review'?'amber':'red'}">${r.result}</span></div>`).join('')}</div></div>`; }
+    let cameraStream = null;
+    let cameraTimer = null;
+    function closeCamera() { if (cameraTimer) cancelAnimationFrame(cameraTimer); cameraTimer = null; if (cameraStream) cameraStream.getTracks().forEach(track => track.stop()); cameraStream = null; document.getElementById('cameraVideo').srcObject = null; document.getElementById('cameraModal').classList.add('hidden'); }
+    async function openCamera(input, scan) {
+      const modal = document.getElementById('cameraModal'); const help = document.getElementById('cameraHelp'); const video = document.getElementById('cameraVideo');
+      if (!navigator.mediaDevices?.getUserMedia || !('BarcodeDetector' in window)) { help.textContent = 'Live camera scanning is not available in this browser. Enter a product code manually, or open this site in a current Chrome or Android browser.'; modal.classList.remove('hidden'); video.style.display = 'none'; return; }
+      try {
+        video.style.display = 'block'; modal.classList.remove('hidden'); cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); video.srcObject = cameraStream; await video.play();
+        const detector = new BarcodeDetector({ formats: ['ean_13','ean_8','upc_a','upc_e','code_128','qr_code','data_matrix'] });
+        const detect = async () => { if (modal.classList.contains('hidden')) return; try { const codes = await detector.detect(video); if (codes.length) { input.value = codes[0].rawValue; closeCamera(); scan(); return; } } catch (err) { help.textContent = 'Keep the code inside the frame and hold the phone steady.'; } cameraTimer = requestAnimationFrame(detect); };
+        cameraTimer = requestAnimationFrame(detect);
+      } catch (err) { help.textContent = 'Camera permission was not granted. You can still enter the product code manually.'; modal.classList.remove('hidden'); video.style.display = 'none'; }
+    }
+    function bindScan() { const input=document.getElementById('codeInput'); const result=document.getElementById('scanResult'); const scan=()=>{const r=records[input.value.trim()]; if(!r){result.innerHTML='<div class="result" style="border-color:#f4c7cb;background:#fff8f8"><h3 style="color:#b33d49">No matching record</h3><p>This code is not present in the demonstration database. Treat the item as <b>unverified</b> and request supporting evidence from the supplier.</p></div>';return;} const cls=r.result==='clear'?'green':r.result==='review'?'amber':'red'; const title=r.result==='clear'?'Evidence matched':r.result==='review'?'Review required':'Hold shipment'; result.innerHTML=`<div class="result" style="border-color:${cls==='green'?'#bcebdc':cls==='amber'?'#f3d99f':'#f2bfc4'}"><span class="status ${cls}">${title}</span><h3 style="margin-top:12px">${r.name}</h3><p>${r.note}</p><div style="margin-top:12px;display:grid;gap:6px">${r.flags.map(f=>`<div style="font-size:12px;color:#5c6e87">✓ ${f}</div>`).join('')}</div><p style="margin-top:14px;font-size:11px"><b>Batch:</b> ${r.batch} &nbsp; <b>Serial:</b> ${r.serial} &nbsp; <b>Supplier:</b> ${r.supplier}</p></div>`;}; document.getElementById('scanBtn').addEventListener('click',scan); document.getElementById('cameraBtn').addEventListener('click',()=>openCamera(input,scan)); scan(); }
+    document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+    document.addEventListener('click',e=>{const link=e.target.closest('[data-view-link]');if(link)showView(link.dataset.viewLink);});
+    document.getElementById('reviewBtn').addEventListener('click',()=>showView('shipments'));
+    document.getElementById('closeCamera').addEventListener('click', closeCamera);
+    document.getElementById('cameraModal').addEventListener('click', e => { if (e.target.id === 'cameraModal') closeCamera(); });
+  </script>
+</body>
+</html>
